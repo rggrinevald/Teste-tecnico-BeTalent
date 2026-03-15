@@ -1,0 +1,49 @@
+services:
+  mysql:
+    image: mysql:8.0
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: payment_api
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  gateways:
+    image: matheusprotzen/gateways-mock
+    ports:
+      - "3001:3001"
+      - "3002:3002"
+
+  app:
+    build: .
+    ports:
+      - "3333:3333"
+    environment:
+      TZ: UTC
+      PORT: 3333
+      HOST: 0.0.0.0
+      LOG_LEVEL: info
+      APP_KEY: wgDf587SwsleyLnHYbn5q5HGsjycC9cd
+      NODE_ENV: development
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_DATABASE: payment_api
+      DATABASE_URL: mysql://root:root@mysql:3306/payment_api
+      GATEWAY1_URL: http://gateways:3001
+      GATEWAY2_URL: http://gateways:3002
+    depends_on:
+      mysql:
+        condition: service_healthy
+      gateways:
+        condition: service_started
+
+volumes:
+  mysql_data:

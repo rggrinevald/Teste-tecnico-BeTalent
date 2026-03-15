@@ -1,0 +1,97 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  role      Role     @default(USER)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime? @updatedAt @map("updated_at")
+
+  @@map("users")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  FINANCE
+  USER
+}
+
+model Gateway {
+  id           Int           @id @default(autoincrement())
+  name         String
+  isActive     Boolean       @default(true) @map("is_active")
+  priority     Int
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  transactions Transaction[]
+
+  @@map("gateways")
+}
+
+model Client {
+  id           Int           @id @default(autoincrement())
+  name         String
+  email        String        @unique
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+  transactions Transaction[]
+
+  @@map("clients")
+}
+
+model Product {
+  id                  Int                  @id @default(autoincrement())
+  name                String
+  amount              Int
+  createdAt           DateTime             @default(now()) @map("created_at")
+  updatedAt           DateTime             @updatedAt @map("updated_at")
+  transactionProducts TransactionProduct[]
+
+  @@map("products")
+}
+
+model Transaction {
+  id              Int                  @id @default(autoincrement())
+  clientId        Int                  @map("client_id")
+  gatewayId       Int                  @map("gateway_id")
+  externalId      String               @map("external_id")
+  status          TransactionStatus
+  amount          Int
+  cardLastNumbers String               @map("card_last_numbers")
+  createdAt       DateTime             @default(now()) @map("created_at")
+  updatedAt       DateTime             @updatedAt @map("updated_at")
+
+  client          Client               @relation(fields: [clientId], references: [id])
+  gateway         Gateway              @relation(fields: [gatewayId], references: [id])
+  products        TransactionProduct[]
+
+  @@map("transactions")
+}
+
+enum TransactionStatus {
+  PENDING
+  PAID
+  REFUNDED
+  FAILED
+}
+
+model TransactionProduct {
+  id            Int         @id @default(autoincrement())
+  transactionId Int         @map("transaction_id")
+  productId     Int         @map("product_id")
+  quantity      Int
+
+  transaction   Transaction @relation(fields: [transactionId], references: [id])
+  product       Product     @relation(fields: [productId], references: [id])
+
+  @@map("transaction_products")
+}
